@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en" data-theme-mode="dark" data-view-mode="scroll">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Accident Response System — Interactive Showcase</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Navigation & Live API Theme Bar -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a href="#hero" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-text">SARS <small>v1.0</small></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Section navigation">
+        <a href="#intro">Intro</a>
+        <a href="#problem">Problem</a>
+        <a href="#design-thinking">Process</a>
+        <a href="#simulator">Live Simulator</a>
+        <a href="#hardware">Inside View</a>
+        <a href="#logic">Logic</a>
+        <a href="#usage">Uses</a>
+        <a href="#alert-impact">Alert</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="viewModeToggle" class="btn btn-ghost btn-sm" title="Switch between Scroll Page and Slide Deck mode">
+          <span class="icon">▤</span>
+          <span id="viewModeLabel">Slide Mode</span>
+        </button>
+        <button id="themeDrawerToggle" class="btn btn-accent btn-sm" aria-expanded="false" aria-controls="apiThemePanel">
+          <span class="icon">◐</span>
+          <span>Live API Theme</span>
+          <span id="liveWeatherBadge" class="badge-pill">Syncing…</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Real-Life API Theme & Color Studio Drawer -->
+    <aside id="apiThemePanel" class="theme-drawer" hidden aria-label="Real-life API Theme & Color Controls">
+      <div class="theme-drawer-grid">
+        <!-- Column 1: Weather & Daylight API (Open-Meteo + Geolocation) -->
+        <section class="drawer-card">
+          <div class="drawer-card-header">
+            <div>
+              <span class="api-tag">LIVE API 01 · OPEN-METEO + GEOLOCATION</span>
+              <h3>Real-World Weather & Daylight Sync</h3>
+            </div>
+            <button id="useGpsBtn" class="btn btn-sm btn-outline" title="Use Browser GPS">📍 Use My GPS</button>
+          </div>
+          <p class="muted-sm">Fetches live temperature, sky condition, and day/night cycle to adapt theme brightness and riding hazard context.</p>
+
+          <form id="citySearchForm" class="city-form">
+            <input type="text" id="cityInput" placeholder="Search any city (e.g. Bengaluru, Tokyo, London)..." aria-label="City name" />
+            <button type="submit" class="btn btn-sm btn-accent">Sync City</button>
+          </form>
+
+          <div class="quick-cities">
+            <button type="button" class="chip" data-city="Bengaluru" data-lat="12.9716" data-lon="77.5946">Bengaluru (12.97, 77.59)</button>
+            <button type="button" class="chip" data-city="London" data-lat="51.5072" data-lon="-0.1276">London</button>
+            <button type="button" class="chip" data-city="Tokyo" data-lat="35.6762" data-lon="139.6503">Tokyo</button>
+            <button type="button" class="chip" data-city="Reykjavik" data-lat="64.1466" data-lon="-21.9426">Reykjavik</button>
+          </div>
+
+          <div id="weatherStatusBox" class="telemetry-box">
+            <div class="telemetry-row"><span>Location</span><strong id="weatherCity">Bengaluru, IN</strong></div>
+            <div class="telemetry-row"><span>Condition</span><strong id="weatherCond">Loading Open-Meteo…</strong></div>
+            <div class="telemetry-row"><span>Day / Night</span><strong id="weatherDayNight">—</strong></div>
+            <div class="telemetry-row"><span>Applied Mood</span><strong id="weatherThemeMood">—</strong></div>
+          </div>
+        </section>
+
+        <!-- Column 2: The Color API (thecolorapi.com) -->
+        <section class="drawer-card">
+          <div class="drawer-card-header">
+            <div>
+              <span class="api-tag">LIVE API 02 · THECOLORAPI.COM</span>
+              <h3>Dynamic Color Scheme Generator</h3>
+            </div>
+            <button id="resetDeckThemeBtn" class="btn btn-sm btn-ghost">↺ Original Deck</button>
+          </div>
+          <p class="muted-sm">Calls <code>api.thecolorapi.com/scheme</code> in real time with your chosen seed color and harmony mode to re-theme the UI.</p>
+
+          <div class="color-controls">
+            <label class="control-group">
+              <span>Seed Color</span>
+              <div class="color-input-wrap">
+                <input type="color" id="seedColorPicker" value="#16b978" aria-label="Seed color picker" />
+                <code id="seedHexLabel">#16B978</code>
+              </div>
+            </label>
+            <label class="control-group">
+              <span>Harmony Mode</span>
+              <select id="harmonySelect" aria-label="Color harmony mode">
+                <option value="analogic-complement">Analogic Complement</option>
+                <option value="analogic">Analogic</option>
+                <option value="complement">Complement</option>
+                <option value="triad">Triad</option>
+                <option value="quad">Quad</option>
+                <option value="monochrome">Monochrome</option>
+              </select>
+            </label>
+            <label class="control-group">
+              <span>Base Surface</span>
+              <select id="surfaceModeSelect" aria-label="Surface mode">
+                <option value="auto">Auto (From Weather API)</option>
+                <option value="dark">Night Ride (Dark)</option>
+                <option value="light">Daylight (Light)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="palette-actions">
+            <button id="fetchColorApiBtn" class="btn btn-sm btn-accent">🎨 Fetch Live Color API Scheme</button>
+            <button id="randomSeedBtn" class="btn btn-sm btn-outline">🎲 Random Seed</button>
+          </div>
+
+          <div id="apiSwatchStrip" class="swatch-strip" aria-label="Live API Color Swatches"></div>
+        </section>
+
+        <!-- Column 3: Live API Request Log -->
+        <section class="drawer-card drawer-card-log">
+          <div class="drawer-card-header">
+            <div>
+              <span class="api-tag">LIVE TELEMETRY</span>
+              <h3>Real-Life API Inspector</h3>
+            </div>
+            <span id="apiLatencyBadge" class="badge-pill">Ready</span>
+          </div>
+          <pre id="apiLogOutput" class="api-log">Initializing real-time API connections…</pre>
+        </section>
+      </div>
+    </aside>
+  </header>
+
+  <!-- Slide Navigation Controls (visible in Slide Mode) -->
+  <div id="slideHud" class="slide-hud" hidden>
+    <button id="prevSlideBtn" class="btn btn-outline btn-sm" aria-label="Previous slide">← Prev</button>
+    <span id="slideCounter" class="slide-counter">Slide 1 / 11</span>
+    <button id="nextSlideBtn" class="btn btn-accent btn-sm" aria-label="Next slide">Next →</button>
+  </div>
+
+  <main id="deckMain" class="deck-main">
+    <!-- SLIDE 1: HERO -->
+    <section id="hero" class="slide-section hero-section" data-slide="1" data-title="Cover">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">INNOVATION &amp; DESIGN THINKING LAB</p>
+          <h1>Smart Accident<br />Response System</h1>
+          <p class="tagline">Detects. Alerts. Saves Lives.</p>
+          <p class="lead">
+            A compact, intelligent device that detects a possible accident, checks for false alarms, and automatically notifies emergency contacts with the rider’s location.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#simulator" class="btn btn-accent">⚡ Try Live Crash Simulator</a>
+            <button id="openThemeStudioHero" class="btn btn-outline">🎨 Customize via Live APIs</button>
+          </div>
+
+          <div class="presenters">
+            <span class="presenters-label">PRESENTED BY</span>
+            <p class="presenters-names">Lekha · Kavana · Medini · Jeevan · Beirasa</p>
+          </div>
+        </div>
+
+        <div class="hero-visual">
+          <div class="helmet-stage" id="helmetStage">
+            <div class="status-pill" id="heroDeviceStatus">
+              <span class="pulse-dot"></span>
+              <span id="heroWeatherHint">Device Armed · Waiting for Telemetry</span>
+            </div>
+            <!-- Interactive Helmet + Mounted Sensor Pod SVG -->
+            <svg viewBox="0 0 420 360" class="helmet-svg" role="img" aria-label="Smart Accident Response helmet-mounted sensor pod">
+              <defs>
+                <radialGradient id="podGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="var(--accent-primary)" stop-opacity="0.65" />
+                  <stop offset="100%" stop-color="var(--accent-primary)" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="shellGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#2c3542" />
+                  <stop offset="55%" stop-color="#141a22" />
+                  <stop offset="100%" stop-color="#090d12" />
+                </linearGradient>
+                <linearGradient id="visorGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#5d738e" stop-opacity="0.7" />
+                  <stop offset="100%" stop-color="#101824" stop-opacity="0.9" />
+                </linearGradient>
+              </defs>
+              <!-- Ambient glow -->
+              <circle cx="205" cy="215" r="105" fill="url(#podGlow)" />
+              <!-- Helmet silhouette -->
+              <path d="M90 190 C90 85, 175 40, 265 55 C335 67, 365 130, 355 200 C348 250, 315 280, 265 292 L135 285 C100 278, 90 235, 90 190 Z" fill="url(#shellGrad)" stroke="rgba(255,255,255,0.16)" stroke-width="2" />
+              <!-- Visor -->
+              <path d="M235 82 C295 85, 342 120, 346 175 C325 190, 270 196, 222 182 C208 145, 212 104, 235 82 Z" fill="url(#visorGrad)" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+              <!-- Visor reflection -->
+              <path d="M250 95 C285 98, 315 115, 325 140" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="3" stroke-linecap="round" />
+              <!-- Sensor Mount Ring -->
+              <circle cx="205" cy="215" r="46" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="2" stroke-dasharray="6 4" />
+              <!-- Device Pod -->
+              <rect x="173" y="183" width="64" height="64" rx="16" fill="#18202c" stroke="rgba(255,255,255,0.28)" stroke-width="2" />
+              <!-- Glowing LED Bar -->
+              <rect id="podLedBar" x="201" y="198" width="8" height="34" rx="4" fill="var(--accent-primary)" />
+              <!-- Signal waves -->
+              <path class="signal-wave w1" d="M150 215 A58 58 0 0 1 164 176" fill="none" stroke="var(--accent-primary)" stroke-width="2.5" stroke-linecap="round" />
+              <path class="signal-wave w2" d="M137 215 A72 72 0 0 1 156 164" fill="none" stroke="var(--accent-primary)" stroke-width="2" stroke-linecap="round" opacity="0.6" />
+            </svg>
+            <div class="live-theme-caption">
+              Theme synced via <strong id="heroThemeSource">Original Deck</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: INTRODUCTION -->
+    <section id="intro" class="slide-section" data-slide="2" data-title="Introduction">
+      <div class="container">
+        <div class="section-header">
+          <span class="slide-num">02 / INTRODUCTION</span>
+          <h2>Introduction</h2>
+          <p class="lead">An embedded device that senses a crash and calls for help when the rider cannot.</p>
+        </div>
+
+        <div class="split-layout">
+          <div class="card spec-list-card">
+            <h3>Core Architecture</h3>
+            <ul class="bullet-list">
+              <li><span class="bullet-marker"></span>Built around an <strong>ESP32 / Arduino</strong> controller</li>
+              <li><span class="bullet-marker"></span><strong>Accelerometer + gyroscope</strong> detect impact and tilt</li>
+              <li><span class="bullet-marker"></span><strong>GPS</strong> finds the exact location</li>
+              <li><span class="bullet-marker"></span><strong>GSM module</strong> sends SMS / calls to emergency contacts</li>
+            </ul>
+          </div>
+
+          <div class="pillars-stack">
+            <div class="pillar-card">
+              <div class="pillar-icon icon-alert">⏳</div>
+              <div>
+                <h4>Faster response</h4>
+                <p>Automated SOS triggers within seconds when the rider is unresponsive.</p>
+              </div>
+            </div>
+            <div class="pillar-card">
+              <div class="pillar-icon icon-accent">📍</div>
+              <div>
+                <h4>Accurate location</h4>
+                <p>Live GPS coordinates remove guesswork for family and responders.</p>
+              </div>
+            </div>
+            <div class="pillar-card">
+              <div class="pillar-icon icon-secondary">🛡️</div>
+              <div>
+                <h4>Less false alerts</h4>
+                <p>Dual-sensor verification and a cancel window filter everyday bumps.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: THE PROBLEM -->
+    <section id="problem" class="slide-section alt-surface" data-slide="3" data-title="The Problem">
+      <div class="container">
+        <div class="section-header">
+          <span class="slide-num">03 / THE PROBLEM</span>
+          <h2>The Problem</h2>
+          <p class="lead italic-lead">After a road accident, every minute without help lowers the chance of recovery.</p>
+        </div>
+
+        <div class="grid-2x2">
+          <article class="card problem-card">
+            <div class="circle-badge badge-danger">🤕</div>
+            <div>
+              <h3>Rider may be unable to call</h3>
+              <p>Unconsciousness or injury prevents calling for help.</p>
+            </div>
+          </article>
+          <article class="card problem-card">
+            <div class="circle-badge badge-navy">🔕</div>
+            <div>
+              <h3>Accidents go unnoticed</h3>
+              <p>On empty roads, no one may see the crash or report it.</p>
+            </div>
+          </article>
+          <article class="card problem-card">
+            <div class="circle-badge badge-danger">📍</div>
+            <div>
+              <h3>Location is unclear</h3>
+              <p>Helpers lose time finding where the accident happened.</p>
+            </div>
+          </article>
+          <article class="card problem-card">
+            <div class="circle-badge badge-navy">⚠️</div>
+            <div>
+              <h3>False alarms erode trust</h3>
+              <p>Simple sensors trigger on bumps and drops, so alerts get ignored.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: OUR DESIGN THINKING APPROACH -->
+    <section id="design-thinking" class="slide-section" data-slide="4" data-title="Design Thinking">
+      <div class="container">
+        <div class="section-header">
+          <span class="slide-num">04 / DESIGN THINKING</span>
+          <h2>Our Design Thinking Approach</h2>
+          <p class="lead">Click any stage to inspect how user empathy shaped the hardware and logic.</p>
+        </div>
+
+        <div class="dt-grid" role="tablist" aria-label="Design Thinking Stages">
+          <button class="dt-card active" data-stage="1" role="tab" aria-selected="true">
+            <span class="step-idx">1</span>
+            <div class="dt-icon">👥</div>
+            <h3>Empathize</h3>
+            <p>Riders and families fear delayed help after a crash.</p>
+          </button>
+          <button class="dt-card" data-stage="2" role="tab" aria-selected="false">
+            <span class="step-idx">2</span>
+            <div class="dt-icon">🎯</div>
+            <h3>Define</h3>
+            <p>A rider in trouble cannot call and helpers cannot find them.</p>
+          </button>
+          <button class="dt-card" data-stage="3" role="tab" aria-selected="false">
+            <span class="step-idx">3</span>
+            <div class="dt-icon">💡</div>
+            <h3>Ideate</h3>
+            <p>Combine impact sensing, GPS and GSM in one small device.</p>
+          </button>
+          <button class="dt-card" data-stage="4" role="tab" aria-selected="false">
+            <span class="step-idx">4</span>
+            <div class="dt-icon">🔧</div>
+            <h3>Prototype</h3>
+            <p>Build with ESP32 / Arduino, sensors, buzzer and cancel button.</p>
+          </button>
+          <button class="dt-card dt-test" data-stage="5" role="tab" aria-selected="false">
+            <span class="step-idx">5</span>
+            <div class="dt-icon">✓</div>
+            <h3>Test</h3>
+            <p>Test detection, cancel window and SMS delivery, then refine.</p>
+          </button>
+        </div>
+
+        <div id="dtDetailBanner" class="dt-detail-banner">
+          <strong>Stage 1 — Empathize:</strong> Understanding the anxiety riders face on isolated roads and the helplessness families feel when there is no location update.
+        </div>
+
+        <p class="accent-footnote">Design thinking is iterative: every test result feeds back into the design.</p>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: THE SOLUTION + INTERACTIVE SIMULATOR -->
+    <section id="simulator" class="slide-section alt-surface" data-slide="5" data-title="How It Works & Live Simulator">
+      <div class="container">
+        <div class="section-header">
+          <span class="slide-num">05 / THE SOLUTION · INTERACTIVE SIMULATOR</span>
+          <h2>The Solution: How It Works</h2>
+          <p class="lead">Test the 5-step detection pipeline in real time — trigger a road bump or a severe crash below.</p>
+        </div>
+
+        <!-- 5-Step Pipeline Bar -->
+        <div class="pipeline-grid" id="pipelineSteps">
+          <div class="pipe-card active-step" data-pipe="1">
+            <span class="step-idx">1</span>
+            <div class="pipe-icon">🏍️</div>
+            <h3>Accident detected</h3>
+            <p>Accelerometer + gyroscope sense sudden impact or tilt.</p>
+          </div>
+          <div class="pipe-card" data-pipe="2">
+            <span class="step-idx">2</span>
+            <div class="pipe-icon">🔔</div>
+            <h3>Rider alerted</h3>
+            <p>Buzzer sounds and display asks to cancel. 15–20 sec to respond.</p>
+          </div>
+          <div class="pipe-card" data-pipe="3">
+            <span class="step-idx">3</span>
+            <div class="pipe-icon">⏳</div>
+            <h3>No response</h3>
+            <p>If no action is taken, it is treated as a genuine emergency.</p>
+          </div>
+          <div class="pipe-card" data-pipe="4">
+            <span class="step-idx">4</span>
+            <div class="pipe-icon">📡</div>
+            <h3>Details collected</h3>
+            <p>GPS gets location; time and event type are logged.</p>
+          </div>
+          <div class="pipe-card pipe-alert" data-pipe="5">
+            <span class="step-idx">5</span>
+            <div class="pipe-icon">💬</div>
+            <h3>Alert sent</h3>
+            <p>SMS / call goes to one or more emergency contacts.</p>
+          </div>
+        </div>
+
+        <!-- Interactive Simulator Console -->
+        <div class="sim-console card">
+          <div class="sim-controls">
+            <div class="sim-header">
+              <h3>Interactive Telemetry &amp; False-Alarm Simulator</h3>
+              <label class="toggle-sound">
+                <input type="checkbox" id="buzzerAudioToggle" checked />
+                <span>🔊 Buzzer Sound</span>
+              </label>
+            </div>
+
+            <div class="sim-sliders">
+              <label>
+                <span>Impact Force (Accelerometer): <strong id="impactVal">1.2 G</strong></span>
+                <input type="range" id="impactSlider" min="0.5" max="9.0" step="0.1" value="1.2" />
+              </label>
+              <label>
+                <span>Vehicle Tilt (Gyroscope): <strong id="tiltVal">8°</strong></span>
+                <input type="range" id="tiltSlider" min="0" max="90" step="1" value="8" />
+              </label>
+              <label>
+                <span>Cancel Window Duration: <strong id="windowVal">15 sec</strong></span>
+                <input type="range" id="windowSlider" min="5" max="20" step="1" value="15" />
+              </label>
+            </div>
+
+            <div class="sim-buttons">
+              <button id="simCustomBtn" class="btn btn-accent">▶ Run Sensor Telemetry</button>
+              <button id="simBumpBtn" class="btn btn-outline">〰️ Road Bump (False Alarm)</button>
+              <button id="simCrashBtn" class="btn btn-danger">💥 Severe Crash</button>
+              <button id="simResetBtn" class="btn btn-ghost">↺ Reset</button>
+            </div>
+          </div>
+
+          <div class="sim-readout">
+            <div class="countdown-ring-wrap">
+              <svg class="countdown-svg" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" class="ring-bg" />
+                <circle cx="60" cy="60" r="52" class="ring-progress" id="countdownRing" />
+              </svg>
+              <div class="countdown-center">
+                <span id="simTimerText">READY</span>
+                <small id="simStateSub">Monitoring</small>
+              </div>
+            </div>
+
+            <button id="cancelAlarmBtn" class="btn btn-cancel-big" disabled>
+              🛑 PRESS TO CANCEL ALARM
+            </button>
+
+            <div id="simEventLog" class="sim-log">
+              <div>[SYS] Sensors armed. Threshold: Impact ≥ 4.0G &amp; Tilt ≥ 45°.</div>
+            </div>
+          </div>
+        </div>
+
+        <p class="accent-footnote">A cancel button stops the alarm, which keeps false alerts low.</p>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: THE DEVICE: INSIDE VIEW -->
+    <section id="hardware" class="slide-section" data-slide="6" data-title="Inside View">
+      <div class="container">
+        <div class="section-header">
+          <span class="slide-num">06 / HARDWARE ARCHITECTURE</span>
+          <h2>The Device: Inside View</h2>
+          <p class="lead">Select any component on the board or list to inspect its role inside the enclosure.</p>
+        </div>
+
+        <div class="hardware-grid">
+          <div class="pcb-stage card">
+            <svg viewBox="0 0 320 420" class="pcb-svg" role="img" aria-label="Interactive exploded PCB view of the Smart Accident Response Device">
+              <!-- Outer Casing -->
+              <rect x="25" y="18" width="270" height="384" rx="34" fill="#141920" stroke="rgba(255,255,255,0.22)" stroke-width="3" />
+              <rect x="38" y="30" width="244" height="360" rx="26" fill="#0d1117" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+
+              <!-- Main Green PCB -->
+              <rect x="52" y="45" width="120" height="230" rx="10" fill="#175c38" stroke="#28945c" stroke-width="2" />
+
+              <!-- 1. GSM Module (Top Left gold/bronze) -->
+              <g class="hw-hotspot active" data-hw="gsm">
+                <rect x="64" y="56" width="84" height="44" rx="5" fill="#c2953a" stroke="#fff" stroke-width="1.5" />
+                <text x="106" y="82" text-anchor="middle" fill="#111" font-size="11" font-weight="700">GSM SIM</text>
+              </g>
+
+              <!-- 2. Accelerometer + Gyroscope (Top Right blue breakout) -->
+              <g class="hw-hotspot" data-hw="imu">
+                <rect x="190" y="52" width="76" height="54" rx="8" fill="#1c64d4" stroke="#fff" stroke-width="1.5" />
+                <rect x="214" y="68" width="24" height="22" rx="2" fill="#111" />
+                <text x="228" y="99" text-anchor="middle" fill="#fff" font-size="9" font-weight="600">MPU6050</text>
+              </g>
+
+              <!-- 3. ESP32 / Arduino (Middle PCB metallic shield) -->
+              <g class="hw-hotspot" data-hw="esp32">
+                <rect x="70" y="118" width="78" height="72" rx="6" fill="#9aa4b2" stroke="#fff" stroke-width="1.5" />
+                <rect x="82" y="130" width="54" height="48" rx="4" fill="#737d8c" />
+                <text x="109" y="158" text-anchor="middle" fill="#111" font-size="11" font-weight="700">ESP32</text>
+              </g>
+
+              <!-- 4. Buzzer + Cancel Button (Right middle) -->
+              <g class="hw-hotspot" data-hw="buzzer">
+                <circle cx="228" cy="152" r="34" fill="#232830" stroke="#fff" stroke-width="1.5" />
+                <circle cx="228" cy="152" r="10" fill="#0b0d10" />
+                <circle cx="236" cy="232" r="24" fill="#d9383a" stroke="#fff" stroke-width="2" />
+                <text x="236" y="236" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">CANCEL</text>
+              </g>
+
+              <!-- 5. GPS Module (Bottom Left PCB) -->
+              <g class="hw-hotspot" data-hw="gps">
+                <rect x="64" y="206" width="84" height="56" rx="6" fill="#d6dce5" stroke="#fff" stroke-width="1.5" />
+                <rect x="74" y="216" width="64" height="28" rx="3" fill="#b4becb" />
+                <text x="106" y="234" text-anchor="middle" fill="#111" font-size="10" font-weight="700">GPS NEO</text>
+              </g>
+
+              <!-- 6. Rechargeable Battery (Bottom Blue Pack) -->
+              <g class="hw-hotspot" data-hw="battery">
+                <rect x="62" y="294" width="196" height="78" rx="12" fill="#1a75ff" stroke="#fff" stroke-width="1.5" />
+                <text x="160" y="338" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Li-Ion 3.7V Battery</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="hw-cards-grid">
+            <button class="hw-card active" data-hw="esp32">
+              <h4>ESP32 / Arduino</h4>
+              <p>Main controller</p>
+              <span class="hw-detail">Reads sensor streams at high frequency, evaluates crash thresholds, and coordinates GPS/GSM modules.</span>
+            </button>
+            <button class="hw-card" data-hw="imu">
+              <h4>Accelerometer + Gyroscope</h4>
+              <p>Detects impact and tilt</p>
+              <span class="hw-detail">Measures sudden G-force spikes along 3 axes plus angular tilt to separate drops from real crashes.</span>
+            </button>
+            <button class="hw-card" data-hw="gps">
+              <h4>GPS Module</h4>
+              <p>Gets location</p>
+              <span class="hw-detail">Locks onto satellite coordinates (latitude &amp; longitude) to embed exact crash site links into alerts.</span>
+            </button>
+            <button class="hw-card" data-hw="gsm">
+              <h4>GSM Module</h4>
+              <p>Sends SMS / calls</p>
+              <span class="hw-detail">Operates over cellular network without needing Wi-Fi or a paired smartphone to reach emergency contacts.</span>
+            </button>
+            <button class="hw-card" data-hw="buzzer">
+              <h4>Buzzer + Cancel Button</h4>
+              <p>Alerts rider, stops false alarm</p>
+              <span class="hw-detail">Sounds a loud 15–20 second local warning so an unharmed rider can cancel before any alert is sent.</span>
+            </button>
+            <button class="hw-card" data-hw="battery">
+              <h4>Rechargeable Battery</h4>
+              <p>Powers the system</p>
+              <span class="hw-detail">Compact Li-Ion cell keeps the unit self-contained and running on helmets, bikes, or dashboards.</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: SMART DETECTION LOGIC -->
+    <section id="logic" class="slide-section alt-surface" data-slide="7" data-title="Smart Detection Logic">
+      <div class="container">
+        <div class="section-header">
+          <span class="slide-num">07 / DETECTION INTELLIGENCE</span>
+          <h2>Smart Detection Logic</h2>
+          <p class="lead italic-lead">Several checks work together to tell a real crash from a bump in the road.</p>
+        </div>
+
+        <div class="grid-2x2">
+          <article class="card problem-card">
+            <div class="circle-badge badge-danger">⚡</div>
+            <div>
+              <h3>Impact spike</h3>
+              <p>The accelerometer reads a sudden, strong jolt.</p>
+            </div>
+          </article>
+          <article class="card problem-card">
+            <div class="circle-badge badge-navy">🔄</div>
+            <div>
+              <h3>Tilt check</h3>
+              <p>The gyroscope shows if the vehicle fell or tipped over.</p>
+            </div>
+          </article>
+          <article class="card problem-card">
+            <div class="circle-badge badge-danger">⏳</div>
+            <div>
+              <h3>Cancel window</h3>
+              <p>The rider has 15–20 seconds to stop a false alarm.</p>
+            </div>
+          </article>
+          <article class="card problem-card">
+            <div class="circle-badge badge-navy">👥</div>
+            <div>
+              <h3>Multiple contacts</h3>
+              <p>SMS and calls can reach more than one trusted person.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: WHERE CAN IT BE USED? -->
+    <section id="usage" class="slide-section" data-slide="8" data-title="Where Can It Be Used?">
+      <div class="container">
+        <div class="section-header">
+          <span class="slide-num">08 / VERSATILE MOUNTING</span>
+          <h2>Where Can It Be Used?</h2>
+          <p class="lead">Select a vehicle profile to preview mounting placement and sensor orientation.</p>
+        </div>
+
+        <div class="usage-grid">
+          <article class="card usage-card active" data-vehicle="helmet" tabindex="0">
+            <div class="usage-illustration">🏍️🪖</div>
+            <h3>Helmet</h3>
+            <ul class="bullet-list compact">
+              <li><span class="bullet-marker"></span>Lightweight and compact</li>
+              <li><span class="bullet-marker"></span>Easy to mount inside or on the side</li>
+            </ul>
+          </article>
+
+          <article class="card usage-card" data-vehicle="bike" tabindex="0">
+            <div class="usage-illustration">🏍️⚙️</div>
+            <h3>Bike</h3>
+            <ul class="bullet-list compact">
+              <li><span class="bullet-marker"></span>Under seat or on frame</li>
+              <li><span class="bullet-marker"></span>Waterproof casing</li>
+            </ul>
+          </article>
+
+          <article class="card usage-card" data-vehicle="car" tabindex="0">
+            <div class="usage-illustration">🚗📡</div>
+            <h3>Car</h3>
+            <ul class="bullet-list compact">
+              <li><span class="bullet-marker"></span>Under dashboard or near seat</li>
+              <li><span class="bullet-marker"></span>Stable and discreet</li>
+            </ul>
+          </article>
+        </div>
+
+        <p class="muted-footnote">Works on helmets, bikes, cars, or any vehicle with a stable surface.</p>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: BENEFITS AND FUTURE SCOPE -->
+    <section id="future" class="slide-section alt-surface" data-slide="9" data-title="Benefits & Future Scope">
+      <div class="container">
+        <div class="section-header">
+          <span class="slide-num">09 / IMPACT &amp; ROADMAP</span>
+          <h2>Benefits and Future Scope</h2>
+          <p class="lead">Low-cost hardware today, with room to grow into a connected safety system.</p>
+        </div>
+
+        <div class="split-layout">
+          <div class="card spec-list-card">
+            <h3>Future Roadmap</h3>
+            <ul class="bullet-list">
+              <li><span class="bullet-marker"></span>Automatic calls to an ambulance or nearby hospital</li>
+              <li><span class="bullet-marker"></span>Companion mobile app with live location tracking</li>
+              <li><span class="bullet-marker"></span>Crash-severity detection using machine learning</li>
+              <li><span class="bullet-marker"></span>Low-power mode for longer battery life</li>
+            </ul>
+          </div>
+
+          <div class="pillars-stack">
+            <div class="pillar-card">
+              <div class="pillar-icon icon-alert">⏳</div>
+              <div>
+                <h4>Saves critical minutes</h4>
+                <p>Immediate dispatch improves golden-hour trauma survival odds.</p>
+              </div>
+            </div>
+            <div class="pillar-card">
+              <div class="pillar-icon icon-accent">📍</div>
+              <div>
+                <h4>Pinpoints the crash site</h4>
+                <p>Precise latitude &amp; longitude transmitted directly over GSM.</p>
+              </div>
+            </div>
+            <div class="pillar-card">
+              <div class="pillar-icon icon-secondary">🛡️</div>
+              <div>
+                <h4>Filters out false alarms</h4>
+                <p>Smart threshold checks plus rider override prevent alert fatigue.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: SAMPLE ALERT & IMPACT -->
+    <section id="alert-impact" class="slide-section" data-slide="10" data-title="Sample Alert & Impact">
+      <div class="container">
+        <div class="section-header">
+          <span class="slide-num">10 / SAMPLE ALERT &amp; IMPACT</span>
+          <h2>Sample Alert &amp; Impact</h2>
+        </div>
+
+        <div class="split-layout alert-layout">
+          <div class="sms-mockup" id="smsMockup">
+            <div class="sms-meta">
+              <span>Emergency Contact · SMS · <span id="smsTimeHeader">14:32</span></span>
+              <span id="smsBadge" class="badge-pill">LIVE PREVIEW</span>
+            </div>
+            <div class="sms-bubble">
+              <p class="sms-title">Possible road accident detected.</p>
+              <p>Location: <strong id="smsCoords">12.9716, 77.5946</strong></p>
+              <p>Time: <strong id="smsTimeBody">14:32</strong></p>
+              <p>Event: <strong id="smsEvent">Severe impact (possible fall)</strong></p>
+              <p id="smsWeatherContext" class="sms-weather-note">Weather at site: Syncing live Open-Meteo data…</p>
+              <p class="sms-urgent">Please check immediately.</p>
+            </div>
+            <div class="sms-actions">
+              <button id="syncSmsCoordsBtn" class="btn btn-sm btn-outline">📍 Use Active Weather/GPS Location</button>
+              <button id="resetSmsSampleBtn" class="btn btn-sm btn-ghost">↺ Reset to Slide Sample</button>
+            </div>
+          </div>
+
+          <div class="impact-copy">
+            <blockquote class="impact-quote">Because help shouldn’t be a matter of luck.</blockquote>
+            <ul class="bullet-list">
+              <li><span class="bullet-marker"></span>Faster emergency response</li>
+              <li><span class="bullet-marker"></span>Accurate location sharing</li>
+              <li><span class="bullet-marker"></span>Fewer false alerts</li>
+            </ul>
+            <p class="accent-tagline">A small device. A big difference.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 11: THANK YOU -->
+    <section id="thank-you" class="slide-section hero-section thank-you-section" data-slide="11" data-title="Thank You">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">INNOVATION &amp; DESIGN THINKING LAB</p>
+          <h2>Thank You</h2>
+          <p class="tagline">Because help shouldn’t be a matter of luck.</p>
+          <p class="lead">
+            Smart Accident Response System: a small device that makes a big difference. We are happy to take your questions.
+          </p>
+          <div class="presenters">
+            <span class="presenters-label">PRESENTED BY</span>
+            <p class="presenters-names">Lekha · Kavana · Medini · Jeevan · Beirasa</p>
+          </div>
+        </div>
+        <div class="thankyou-summary card">
+          <h3>Live Session Status</h3>
+          <div class="telemetry-row"><span>Active Theme Source</span><strong id="footerThemeSource">Original Deck</strong></div>
+          <div class="telemetry-row"><span>Weather API City</span><strong id="footerCity">Bengaluru</strong></div>
+          <div class="telemetry-row"><span>Accent Hex</span><strong id="footerHex">#18B87A</strong></div>
+          <a href="#hero" class="btn btn-accent">↑ Back to Top</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
